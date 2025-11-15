@@ -25,7 +25,8 @@ export const AuthProvider = ({ children }) => {
       if (docSnap.exists()) {
         const role = docSnap.data().role;
         setUserRole(role);
-        setIsVip(role === "vip");
+        // This logic is correct
+        setIsVip(role === "vip" || role === "admin");
       }
     } catch (error) {
       console.log("Error fetching user role:", error);
@@ -41,7 +42,10 @@ export const AuthProvider = ({ children }) => {
 
       if (roleOverride === "admin") {
         setUserRole("admin");
-        setIsVip(false);
+        // --- RECTIFICATION ---
+        // Admin should have VIP privileges
+        setIsVip(true); 
+        // ---------------------
         return;
       }
 
@@ -59,6 +63,11 @@ export const AuthProvider = ({ children }) => {
       setUser(currentUser);
       setIsGuest(false);
       setUserRole("normal");
+      
+      // --- RECTIFICATION ---
+      // Explicitly set isVip to false for new users
+      setIsVip(false);
+      // ---------------------
 
       // SAVE NEW USER IN FIRESTORE
       await setDoc(doc(db, "users", currentUser.uid), { role: "normal" });

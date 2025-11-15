@@ -6,18 +6,16 @@ import {
   FlatList,
   TouchableOpacity,
   Image,
-  ScrollView,
+  // ScrollView has been removed
   ActivityIndicator,
   SafeAreaView,
-  // I'm adding 'Button' here just to demonstrate
-  // how the fix works if you were changing columns.
-  Button,
 } from "react-native";
 import { AuthContext } from "../context/AuthContext";
+import { useNavigation } from "@react-navigation/native";
 
 const StatsScreen = () => {
-  // const { isVip } = useContext(AuthContext);
-  const isVip = true;
+  const { isVip } = useContext(AuthContext);
+  const navigation = useNavigation();
 
   const [teams, setTeams] = useState([]);
   const [selectedTeam, setSelectedTeam] = useState(null);
@@ -25,40 +23,36 @@ const StatsScreen = () => {
   const [loadingTeams, setLoadingTeams] = useState(true);
   const [loadingStats, setLoadingStats] = useState(false);
 
-  // --- EXAMPLE STATE FOR CHANGING COLUMNS ---
-  // If you weren't changing columns, this error wouldn't happen.
-  // But if you were, this is how you'd set it up.
-  const [numColumns, setNumColumns] = useState(5);
-  // -------------------------------------------
-
   const LEAGUE_ID = 12;
   const SEASON = "2023-2024";
   const API_KEY = "7640a8de8074b8683b8471a35200d676";
 
   useEffect(() => {
-    const fetchTeams = async () => {
-      setLoadingTeams(true);
-      try {
-        const res = await fetch(
-          `https://v1.basketball.api-sports.io/teams?league=${LEAGUE_ID}&season=${SEASON}`,
-          {
-            method: "GET",
-            headers: {
-              "x-rapidapi-host": "v1.basketball.api-sports.io",
-              "x-rapidapi-key": API_KEY,
-            },
-          }
-        );
-        const data = await res.json();
-        setTeams(data.response);
-      } catch (err) {
-        console.log("Error fetching teams:", err);
-      } finally {
-        setLoadingTeams(false);
-      }
-    };
-    fetchTeams();
-  }, []);
+    if (isVip) {
+      const fetchTeams = async () => {
+        setLoadingTeams(true);
+        try {
+          const res = await fetch(
+            `https://v1.basketball.api-sports.io/teams?league=${LEAGUE_ID}&season=${SEASON}`,
+            {
+              method: "GET",
+              headers: {
+                "x-rapidapi-host": "v1.basketball.api-sports.io",
+                "x-rapidapi-key": API_KEY,
+              },
+            }
+          );
+          const data = await res.json();
+          setTeams(data.response);
+        } catch (err) {
+          console.log("Error fetching teams:", err);
+        } finally {
+          setLoadingTeams(false);
+        }
+      };
+      fetchTeams();
+    }
+  }, [isVip]);
 
   const fetchStats = async (team) => {
     if (!team) return;
@@ -84,16 +78,6 @@ const StatsScreen = () => {
     }
   };
 
-  /*
-  if (!isVip) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.vipText}>Upgrade to VIP to view stats</Text>
-      </View>
-    );
-  }
-  */
-
   const renderTeamLogo = ({ item }) => (
     <TouchableOpacity
       style={[
@@ -115,82 +99,91 @@ const StatsScreen = () => {
     </TouchableOpacity>
   );
 
+  // --- RECTIFICATION: Render Header for FlatList ---
+  const renderHeader = () => (
+    <>
+      <Text style={styles.title}>Basketball Teams Stats</Text>
+      {loadingTeams && <ActivityIndicator size="large" color="#FFD700" />}
+    </>
+  );
+
+  // --- RECTIFICATION: Render Footer for FlatList ---
+  const renderFooter = () => (
+    <>
+      {loadingStats && (
+        <ActivityIndicator
+          size="large"
+          color="#FFD700"
+          style={{ marginTop: 20 }}
+        />
+      )}
+
+      {stats && (
+        <View style={styles.statsContainer}>
+          <Text style={styles.statsTitle}>{selectedTeam.name} Statistics</Text>
+          <Text style={styles.statsText}>
+            Games Played: {stats.games?.played?.all ?? "N/A"}
+          </Text>
+          <Text style={styles.statsText}>
+            Wins: {stats.games?.wins?.all?.total ?? "N/A"} (
+            {stats.games?.wins?.all?.percentage ?? "N/A"})
+          </Text>
+          <Text style={styles.statsText}>
+            Losses: {stats.games?.loses?.all?.total ?? "N/A"} (
+            {stats.games?.loses?.all?.percentage ?? "N/A"})
+          </Text>
+          <Text style={styles.statsText}>
+            Points For: {stats.points?.for?.total?.all ?? "N/A"} (Avg:{" "}
+            {stats.points?.for?.average?.all ?? "N/A"})
+          </Text>
+          <Text style={styles.statsText}>
+            Points Against: {stats.points?.against?.total?.all ?? "N/A"} (Avg:{" "}
+            {stats.points?.against?.average?.all ?? "N/A"})
+          </Text>
+        </View>
+      )}
+    </>
+  );
+
+  // --- The "Gate" Logic (Unchanged) ---
+  if (!isVip) {
+    return (
+      <SafeAreaView style={styles.gateContainer}>
+        <View style={styles.gateCenter}>
+          <Text style={styles.gateTitle}>Stats is a VIP Feature</Text>
+          <Text style={styles.gateText}>
+            Upgrade to VIP to view advanced team statistics and more.
+          </Text>
+          <TouchableOpacity
+            style={styles.gateButton}
+            onPress={() => navigation.navigate("VIPGating")}
+          >
+            <Text style={styles.gateButtonText}>Upgrade to VIP</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // --- RECTIFICATION: Swapped ScrollView for FlatList as main container ---
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView>
-        <Text style={styles.title}>Basketball Teams Stats</Text>
-
-        {/* This button is just to *show* the fix. 
-          It changes the state, which would cause the crash.
-        */}
-        <TouchableOpacity
-          title="Toggle Columns (3 or 5)"
-          onPress={() => {
-            setNumColumns(numColumns === 5 ? 3 : 5);
-          }}>
-        </TouchableOpacity>
-
-        {loadingTeams ? (
-          <ActivityIndicator size="large" color="#FFD700" />
-        ) : (
-          <FlatList
-            // --- THIS IS THE FIX ---
-            // By setting the `key` to the same as `numColumns`,
-            // React Native will rerender the list when the
-            // column count changes, avoiding the error.
-            key={numColumns}
-            // ---------------------
-            data={teams}
-            keyExtractor={(item) => item.id.toString()}
-            renderItem={renderTeamLogo}
-            numColumns={numColumns} // Using the state variable
-            contentContainerStyle={styles.gridContainer}
-          />
-        )}
-
-        {/* Stats section */}
-        {loadingStats && (
-          <ActivityIndicator
-            size="large"
-            color="#FFD700"
-            style={{ marginTop: 20 }}
-          />
-        )}
-
-        {stats && (
-          <View style={styles.statsContainer}>
-            <Text style={styles.statsTitle}>{selectedTeam.name} Statistics</Text>
-            <Text style={styles.statsText}>
-              Games Played: {stats.games?.played?.all ?? "N/A"}
-            </Text>
-            <Text style={styles.statsText}>
-              Wins: {stats.games?.wins?.all?.total ?? "N/A"} (
-              {stats.games?.wins?.all?.percentage ?? "N/A"})
-            </Text>
-            <Text style={styles.statsText}>
-              Losses: {stats.games?.loses?.all?.total ?? "N/A"} (
-              {stats.games?.loses?.all?.percentage ?? "N/A"})
-            </Text>
-            <Text style={styles.statsText}>
-              Points For: {stats.points?.for?.total?.all ?? "N/A"} (Avg:{" "}
-              {stats.points?.for?.average?.all ?? "N/A"})
-            </Text>
-            <Text style={styles.statsText}>
-              Points Against: {stats.points?.against?.total?.all ?? "N/A"} (Avg:{" "}
-              {stats.points?.against?.average?.all ?? "N/A"})
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+      <FlatList
+        data={loadingTeams ? [] : teams} // Don't render items while teams are loading
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderTeamLogo}
+        numColumns={5}
+        contentContainerStyle={styles.gridContainer}
+        ListHeaderComponent={renderHeader}
+        ListFooterComponent={renderFooter}
+      />
     </SafeAreaView>
   );
 };
 
-// Styles are unchanged
 const styles = StyleSheet.create({
+  // --- STYLES FOR VIP CONTENT ---
   container: { flex: 1, backgroundColor: "#121212", padding: 16 },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  vipText: { color: "#FFD700", fontSize: 18, fontWeight: "bold" },
   title: { color: "#fff", fontSize: 22, fontWeight: "bold", marginBottom: 12 },
   gridContainer: {
     paddingVertical: 8,
@@ -232,6 +225,51 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   statsText: { color: "#fff", fontSize: 14, marginBottom: 6 },
+
+  // --- STYLES FOR THE "GATE" (NON-VIP) ---
+  gateContainer: {
+    flex: 1,
+    backgroundColor: "#121212",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  gateCenter: {
+    width: "100%",
+    backgroundColor: "#1e1e1e",
+    borderRadius: 12,
+    padding: 24,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  gateTitle: {
+    color: "#FFD700",
+    fontSize: 22,
+    fontWeight: "bold",
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  gateText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    textAlign: "center",
+    marginBottom: 24,
+  },
+  gateButton: {
+    backgroundColor: "#FFD700",
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 10,
+  },
+  gateButtonText: {
+    color: "#121212",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
 });
 
 export default StatsScreen;
