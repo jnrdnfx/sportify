@@ -2,23 +2,54 @@ import React, { useState, useContext } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView } from "react-native";
 import * as Animatable from "react-native-animatable";
 import { AuthContext } from "../context/AuthContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+// --- RECTIFICATION: Import Firestore services ---
+import { db } from "../services/firebase";
+import { doc, updateDoc } from "firebase/firestore";
+// ----------------------------------------------
 
 const VIPGatingScreen = () => {
-  const { userRole, isVip } = useContext(AuthContext);
+  // --- RECTIFICATION: Get the 'user' object to know WHO is requesting ---
+  const { userRole, isVip, user } = useContext(AuthContext);
+  // ------------------------------------------------------------------
   const [requestSent, setRequestSent] = useState(false);
 
-  const handleRequestVIP = () => {
+  // --- RECTIFICATION: Made function async to talk to Firestore ---
+  const handleRequestVIP = async () => {
+  // -------------------------------------------------------------
     if (requestSent) {
       Alert.alert("VIP Request", "You have already requested VIP. Please wait for approval.");
       return;
     }
-    // Mock sending request to admin
-    setRequestSent(true);
-    Alert.alert("VIP Request Sent", "Wait until an admin approves your request.");
+
+    // --- RECTIFICATION: Check if user is logged in ---
+    if (!user) {
+      Alert.alert("Error", "You must be logged in to make a request.");
+      return;
+    }
+    // -------------------------------------------------
+
+    try {
+      // --- RECTIFICATION: Send request to Firestore ---
+      // This creates the vipRequest flag that the Admin Panel looks for.
+      const userDocRef = doc(db, "users", user.uid);
+      await updateDoc(userDocRef, {
+        vipRequest: true
+      });
+      // ---------------------------------------------
+      
+      setRequestSent(true);
+      Alert.alert("VIP Request Sent", "Wait until an admin approves your request.");
+
+    } catch (error) {
+      console.error("Error sending VIP request: ", error);
+      Alert.alert("Error", "Could not send request. Please try again.");
+    }
   };
 
   return (
     <ScrollView style={styles.container}>
+      <SafeAreaView>
       <Animatable.View animation="fadeInUp" style={styles.card}>
         <Text style={styles.cardTitle}>Current Plan</Text>
         <Text style={styles.cardDesc}>
@@ -33,13 +64,14 @@ const VIPGatingScreen = () => {
             Get exclusive access to:
           </Text>
           <Text style={styles.feature}>• Advanced Stats</Text>
-          <Text style={styles.feature}>• Priority Highlights</Text>
+          <Text style={styles.feature}>• Custom Profile,VIP Badge</Text>
 
           <TouchableOpacity style={styles.vipButton} onPress={handleRequestVIP}>
             <Text style={styles.vipButtonText}>Request VIP</Text>
           </TouchableOpacity>
         </Animatable.View>
       )}
+      </SafeAreaView>
     </ScrollView>
   );
 };
@@ -47,7 +79,7 @@ const VIPGatingScreen = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#121212", padding: 20 },
   card: {
-    backgroundColor: "#1e1e1e",
+    backgroundColor: "#212121ff",
     borderRadius: 12,
     padding: 20,
     marginBottom: 20,

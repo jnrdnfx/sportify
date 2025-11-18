@@ -3,8 +3,8 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   SafeAreaView,
+  TouchableOpacity,
   FlatList,
   ActivityIndicator,
   Image,
@@ -12,7 +12,7 @@ import {
 import { AuthContext } from "../context/AuthContext";
 import { useNavigation } from "@react-navigation/native";
 import Ionicons from "react-native-vector-icons/Ionicons";
-
+import { SafeAreaProvider } from "react-native-safe-area-context";
 const API_KEY = "7640a8de8074b8683b8471a35200d676"; // Global API key
 
 // -------------------------------------------------------------------------

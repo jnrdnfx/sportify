@@ -17,21 +17,21 @@ const { width } = Dimensions.get("window");
 const slides = [
   {
     id: "1",
-    title: "Live Scores",
-    description: "Get real-time updates from all your favorite sports.",
-    image: "../assets/adaptive-icon.png",
+    title: "Get Scores",
+    description: "Get scores for your favorite sports.",
+    image: require("../assets/score.png"),
   },
   {
     id: "2",
     title: "Favorites",
     description: "Track your favorite teams and players easily.",
-    image: { uri: "https://via.placeholder.com/300x200/1DB954/FFFFFF?text=Favorites" },
+    image:require("../assets/favourite.png"),
   },
   {
     id: "3",
     title: "VIP Features",
     description: "Access exclusive stats and premium content.",
-    image: { uri: "https://via.placeholder.com/300x200/1DB954/FFFFFF?text=VIP+Features" },
+    image: require("../assets/vip.png"),
   },
 ];
 
